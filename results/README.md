@@ -1,4 +1,4 @@
-## Benchmark results (Tables 1–2)
+## Benchmark results (Tables 1)
 
 ConR is the contextual response rate, MemR is the parametric-memory response rate, and MR is the memory-dominance rate. Scores are percentages and differences are in percentage points (pp).
 
@@ -16,11 +16,9 @@ FUC-RAG improves ConR over ParamMute on all six CoFaithfulQA subsets, averaging 
 | ConFiQA | MR | 63.09 | 66.25 | +3.16 |
 | ConFiQA | MC | 65.20 | 67.53 | +2.33 |
 
-## APS granularity and validation (Tables 3–4)
+## APS granularity and validation (Tables 2)
 
-APS calibrates the activation-retention coefficient `λ` at the benchmark-subset level. Query-specific calibration is left for future work. In the original ablation, the setting with adaptation disabled used a fixed `λ = 0`, which fully suppresses the selected activations. A coefficient of `λ = 1` retains those activations.
-
-Combining SCC and APS gives the highest macro-averaged ConR and lowest MR on both benchmarks among the configurations tested.
+In the table below, `(full)` denotes calibration sampling with replacement, and `(-50)` denotes calibration sampling without replacement. Across both benchmarks, switching between the two protocols changes ConR, MemR, and MR by at most 0.05 percentage points for both APS alone and the combined SCC–APS configuration. Under each sampling protocol, combining SCC and APS achieves the highest macro-averaged ConR and the lowest MR on both benchmarks, supporting the same ablation conclusion.
 
 | Configuration | CoFaithfulQA ConR ↑ | MemR ↓ | MR ↓ | ConFiQA ConR ↑ | MemR ↓ | MR ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -31,7 +29,11 @@ Combining SCC and APS gives the highest macro-averaged ConR and lowest MR on bot
 | FUC-RAG (full) | 71.60 | 6.00 | 7.91 | 71.88 | 7.13 | 9.22 |
 | FUC-RAG (-50) | 71.65 | 6.01 | 7.91 | 71.88 | 7.12 | 9.20 |
 
-The default adaptive setting yields the highest ConR and the lowest MemR and MR among the tested offsets on both benchmarks. The table reports changes from that setting in percentage points.
+## Sensitivity analysis of λ (Tables 3)
+
+APS calibrates the activation-retention coefficient λ at the benchmark-subset level. Query-specific calibration is left for future work. In the original ablation, the setting with adaptation disabled used a fixed λ = 0, which fully suppresses the selected activations. A coefficient of λ = 1 retains those activations.
+
+The default adaptive setting yields the highest ConR and the lowest MemR and MR among the tested offsets on both benchmarks. The table reports changes frothat setting in percentage points.
 
 | Offset from adaptive λ | CoFaithfulQA ΔConR | ΔMemR | ΔMR | ConFiQA ΔConR | ΔMemR | ΔMR |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -41,7 +43,7 @@ The default adaptive setting yields the highest ConR and the lowest MemR and MR 
 | +0.05 | -0.17 | +0.22 | +0.28 | -0.32 | +0.26 | +0.35 |
 | +0.10 | -0.33 | +0.27 | +0.36 | -0.51 | +0.37 | +0.50 |
 
-## Cross-model evaluation and robustness (Table 5)
+## Cross-model evaluation and robustness (Table 4)
 
 FUC-RAG improves all three macro-averaged metrics over ParamMute on both benchmarks for each tested backbone. Values below are FUC-RAG minus ParamMute in percentage points.
 
