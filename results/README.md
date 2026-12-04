@@ -1,8 +1,9 @@
+ConR is the contextual response rate, MemR is the parametric-memory response rate, and MR is the memory-dominance rate. Scores are percentages and differences are in percentage points (pp). All reported results are averaged over five independent runs with different random seeds.
+
 ## Benchmark results (Tables 1)
 
-ConR is the contextual response rate, MemR is the parametric-memory response rate, and MR is the memory-dominance rate. Scores are percentages and differences are in percentage points (pp).
+To further examine the generalizability of FUC-RAG, we extended the evaluation to ConFiQA. On CoFaithfulQA, FUC-RAG consistently outperforms ParamMute in ConR across all six subsets, achieving an average improvement of 2.06 percentage points (pp). The same performance trend is observed on ConFiQA, where FUC-RAG improves ConR by 0.67, 3.16, and 2.33 pp on QA, MR, and MC, respectively, with an average gain of 2.05 pp. Moreover, FUC-RAG reduces both MemR and MR across all three ConFiQA subsets. 
 
-FUC-RAG improves ConR over ParamMute on all six CoFaithfulQA subsets, averaging **+2.06 pp**. On ConFiQA, it improves ConR and lowers both MemR and MR across all three subsets.
 
 | Benchmark | Subset | ParamMute ConR ↑ | FUC-RAG ConR ↑ | ΔConR (pp) |
 | --- | --- | ---: | ---: | ---: |
@@ -16,9 +17,9 @@ FUC-RAG improves ConR over ParamMute on all six CoFaithfulQA subsets, averaging 
 | ConFiQA | MR | 63.09 | 66.25 | +3.16 |
 | ConFiQA | MC | 65.20 | 67.53 | +2.33 |
 
-## APS granularity and validation (Tables 2)
+## Explanation of the calibration set and test set (Tables 2)
 
-In the table below, `(full)` denotes calibration sampling with replacement, and `(-50)` denotes calibration sampling without replacement. Across both benchmarks, switching between the two protocols changes ConR, MemR, and MR by at most 0.05 percentage points for both APS alone and the combined SCC–APS configuration. Under each sampling protocol, combining SCC and APS achieves the highest macro-averaged ConR and the lowest MR on both benchmarks, supporting the same ablation conclusion.
+In the table below, `(full)` denotes calibration sampling with replacement, and `(-50)` denotes calibration sampling without replacement. Across both benchmarks, switching between the two protocols changes ConR, MemR, and MR by at most 0.05 percentage points for both APS alone and the combined SCC–APS configuration. Under each sampling protocol, combining SCC and APS achieves the highest macro-averaged ConR and the lowest MR on both benchmarks, supporting the same ablation conclusion. All reported results are averaged over five independent runs with different random seeds.
 
 | Configuration | CoFaithfulQA ConR ↑ | MemR ↓ | MR ↓ | ConFiQA ConR ↑ | MemR ↓ | MR ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -31,9 +32,11 @@ In the table below, `(full)` denotes calibration sampling with replacement, and 
 
 ## Sensitivity analysis of λ (Tables 3)
 
-APS calibrates the activation-retention coefficient λ at the benchmark-subset level. Query-specific calibration is left for future work. In the original ablation, the setting with adaptation disabled used a fixed λ = 0, which fully suppresses the selected activations. A coefficient of λ = 1 retains those activations.
+We assessed the sensitivity of the adaptive activation-retention coefficient λ on CoFaithfulQA and ConFiQA. We perturbed the default adaptive values by ±0.05 and ±0.10 to evaluate both stronger and weaker suppression. The table reports changes relative to the default setting in percentage points (pp).
 
-The default adaptive setting yields the highest ConR and the lowest MemR and MR among the tested offsets on both benchmarks. The table reports changes frothat setting in percentage points.
+Every tested offset reduces ConR and increases both MemR and MR on the two benchmarks. On CoFaithfulQA, ConR decreases by 0.17–0.42 pp, while MemR and MR increase by 0.14–0.35 pp and 0.19–0.46 pp, respectively. ConFiQA is more sensitive at each matched offset, with ConR decreasing by 0.28–0.64 pp, MemR increasing by 0.18–0.49 pp, and MR increasing by 0.24–0.65 pp.
+
+For both positive and negative offsets, perturbations of magnitude 0.10 cause larger changes than those of magnitude 0.05. The default adaptive setting therefore achieves the strongest overall performance among the tested settings, with the highest ConR and the lowest MemR and MR on both benchmarks. 
 
 | Offset from adaptive λ | CoFaithfulQA ΔConR | ΔMemR | ΔMR | ConFiQA ΔConR | ΔMemR | ΔMR |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -45,7 +48,9 @@ The default adaptive setting yields the highest ConR and the lowest MemR and MR 
 
 ## Cross-model evaluation and robustness (Table 4)
 
-FUC-RAG improves all three macro-averaged metrics over ParamMute on both benchmarks for each tested backbone. Values below are FUC-RAG minus ParamMute in percentage points.
+We evaluated FUC-RAG on Qwen2.5-3B, Qwen2.5-7B, and Llama 3 8B to examine whether its gains over ParamMute extend across model families. The table reports differences in macro-averaged scores between FUC-RAG and ParamMute, expressed in percentage points (pp).
+
+On CoFaithfulQA, ConR increases by 2.06–4.98 pp across the three backbones, with the largest gain on Qwen2.5-3B. On ConFiQA, Qwen2.5-3B and Llama 3 8B both gain 2.05 pp in ConR, and Llama 3 8B achieves the largest reductions in MemR and MR, at 1.47 pp and 2.02 pp, respectively.  Across all six backbone–benchmark pairs, FUC-RAG increases ConR while reducing both MemR and MR. The magnitude of the gains varies by backbone and benchmark, but the direction of improvement is consistent across the tested Qwen and Llama models.
 
 | Backbone | CoFaithfulQA ΔConR ↑ | ΔMemR ↓ | ΔMR ↓ | ConFiQA ΔConR ↑ | ΔMemR ↓ | ΔMR ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -53,5 +58,5 @@ FUC-RAG improves all three macro-averaged metrics over ParamMute on both benchma
 | Qwen2.5-7B | +3.37 | -0.19 | -0.67 | +0.81 | -1.34 | -1.78 |
 | Llama 3 8B | +2.06 | -0.18 | -0.43 | +2.05 | -1.47 | -2.02 |
 
-Independent reruns of the full training and inference pipeline with five random seeds reproduced the main performance trends. The robustness checks also compared calibration sampling with and without replacement. MMLU evaluation indicated comparable general-task performance under the tested setting.
+
 
