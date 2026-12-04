@@ -2,6 +2,7 @@ import re
 import ast
 import string
 import json
+import csv
 import jsonlines
 import re
 import argparse
@@ -17,6 +18,30 @@ from transformers import AutoTokenizer, AutoModel, AutoModelForCausalLM, AutoCon
 import logging
 # from vllm import LLM, SamplingParams
 import math
+from pathlib import Path
+
+
+APS_EPSILON = 1e-6
+
+
+def read_aps_coefficient(summary, subset):
+    """Read S and P from the requested calibration row and apply Eq. (13)."""
+    with summary.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, delimiter="\t")
+        if not {"subset", "S", "P"}.issubset(reader.fieldnames or ()):
+            raise ValueError(f"APS summary needs subset, S and P columns: {summary}")
+        rows = [row for row in reader if row["subset"] == subset]
+    if len(rows) != 1:
+        raise ValueError(f"Expected exactly one APS calibration row for {subset!r}: {summary}")
+    suppression, preservation = (float(rows[0][key]) for key in ("S", "P"))
+    if not all(math.isfinite(value) and 0 <= value <= 1 for value in (suppression, preservation)):
+        raise ValueError(f"APS S and P must be finite values in [0, 1]: {summary}, subset={subset}")
+
+    # 论文公式 (13) 修订前的代码：
+    # ratio = (preservation + APS_EPSILON) / (suppression + preservation + 2 * APS_EPSILON)
+    # 修改之后的代码 根据 S、P 重算 lambda。S=P=0 时得到 1。
+    ratio = (preservation + APS_EPSILON) / (suppression + preservation + APS_EPSILON)
+    return ratio, suppression, preservation
 
 # IS_INSTRUCTION_PROMPT = False
 print('='*20 + f'卡的数量:{torch.cuda.device_count()}' + '='*20)
@@ -257,19 +282,43 @@ def main():
     parser.add_argument('--use_chat_template', type=str2bool, nargs='?', default=False, help='Enable or disable the flag')
     parser.add_argument("--max_new_tokens", default=32, type=int)
     parser.add_argument("--seed", default=42, type=int)
-    parser.add_argument("--act_inhibit_ratio", default=1.0, type=float)
+  
+    # parser.add_argument("--act_inhibit_ratio", default=1.0, type=float)
+    # 新代码 固定 lambda 与按公式 (13) 从校准表计算 lambda。
+    ratios = parser.add_mutually_exclusive_group()
+    ratios.add_argument("--act_inhibit_ratio", type=float)
+    ratios.add_argument("--aps-lambda-summary", type=Path, help="APS TSV containing subset, S and P")
+    parser.add_argument("--aps-subset", help="Exact subset name in the APS calibration TSV")
     parser.add_argument("--act_inhibit_strength_list",
                         nargs='+',
                         type=float,
                         default=None,
                         help="Layer-wise inhibition strengths. Length must match act_inhibit_layer_list.")
     parser.add_argument("--act_inhibit_layer_list",
-                            type=int,            # 或 float
-                            nargs='+',           # 表示可接收多个值
-                            default=[None],         # 默认值是 list
+                            type=int,            
+                            nargs='+',           
+                            default=[None],         
                             help="List of layers to inhibit"
                         )
     args = parser.parse_args()
+
+    aps = None
+    if args.aps_lambda_summary is not None:
+        if not args.aps_subset:
+            parser.error("--aps-lambda-summary requires --aps-subset")
+        if args.act_inhibit_strength_list is not None:
+            parser.error("Use the single APS coefficient with --act_inhibit_layer_list.")
+        if None in args.act_inhibit_layer_list:
+            parser.error("APS requires --act_inhibit_layer_list with the original target layers.")
+        try:
+            aps = read_aps_coefficient(args.aps_lambda_summary, args.aps_subset)
+        except (OSError, ValueError, TypeError, csv.Error) as error:
+            parser.error(str(error))
+        args.act_inhibit_ratio = aps[0]
+    elif args.aps_subset:
+        parser.error("--aps-subset requires --aps-lambda-summary")
+    elif args.act_inhibit_ratio is None:
+        args.act_inhibit_ratio = 1.0
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -294,11 +343,14 @@ def main():
         level=logging.INFO,
         format='%(asctime)s - %(levelname)s - %(message)s',
         handlers=[
-            logging.FileHandler(args.log_path),  # 写入日志文件
-            logging.StreamHandler()  # 同时输出到控制台
+            logging.FileHandler(args.log_path),  
+            logging.StreamHandler()  
         ]
     )
     
+    if aps is not None:
+        logging.info("APS Eq. (13) subset=%s S=%.17g P=%.17g epsilon=%g lambda=%.17g calibration=%s",
+                     args.aps_subset, aps[1], aps[2], APS_EPSILON, aps[0], args.aps_lambda_summary)
     logging.info("Evaluate Context-Faithfulness for the Model: %s" % model_name)
     logging.info(f"schema {args.schema}")
     
@@ -312,7 +364,7 @@ def main():
     
     gold_answers, pred_answers, all_pm_answers = [], [], []
 
-    # D-KPO outputs are PEFT/LoRA adapters, not full model directories.
+    
     adapter_path = None
     base_model_name = model_name
     adapter_config_path = os.path.join(

@@ -2126,10 +2126,14 @@ class LlamaForInputContrastivew_act_inhibit(
         active_count = active_mask.sum()
         total_token_count = sample_token_count.sum()
 
-        sample_loss = (
-            sample_token_sum
-            / sample_token_count.clamp_min(1.0)
-        )
+       
+        # sample_loss = (
+        #     sample_token_sum
+        #     / sample_token_count.clamp_min(1.0)
+        # )
+        # 修改之后的代码 空 J 的 token 和为 0，分母为 1。
+        sample_denominator = sample_token_count.clamp_min(1.0)
+        sample_loss = sample_token_sum / sample_denominator
         rgdu_loss = (
             (sample_loss * active_mask).sum()
             / active_count.clamp_min(1.0)
