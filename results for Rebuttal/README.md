@@ -58,5 +58,13 @@ On CoFaithfulQA, ConR increases by 2.06–4.98 pp across the three backbones, wi
 | Qwen2.5-7B | +3.37 | -0.19 | -0.67 | +0.81 | -1.34 | -1.78 |
 | Llama 3 8B | +2.06 | -0.18 | -0.43 | +2.05 | -1.47 | -2.02 |
 
+## General capability evaluation on MMLU (Table 5)
 
+We evaluated FUC-RAG and ParamMute on the same 14,042 MMLU questions using Llama 3 8B as the shared backbone. This comparison assesses whether FUC-RAG maintains general knowledge and reasoning performance alongside its gains on the knowledge-conflict benchmarks. The table reports overall and subject-area accuracy (%).
 
+FUC-RAG achieves **62.60%** overall accuracy, compared with **62.56%** for ParamMute. Accuracy increases by **0.63 percentage points (pp)** in STEM, **0.34 pp** in Social Sciences, and **0.16 pp** in the Other category. Humanities accuracy decreases by **0.63 pp**. With an overall difference of 0.04 pp and absolute differences of at most 0.63 pp across the four subject areas, MMLU evaluations further confirm that our proposed method does not compromise the model's general capabilities.
+
+| Model | Questions | Overall ↑ | STEM ↑ | Humanities ↑ | Social Sciences ↑ | Other ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Llama 3 8B + ParamMute | 14,042 | 62.56 | 52.95 | 57.47 | 72.54 | 69.43 |
+| Llama 3 8B + FUC-RAG | 14,042 | 62.60 | 53.58 | 56.84 | 72.88 | 69.59 |
